@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: target-victim-service
+
+server:
+  port: ${SERVER_PORT:8081}
+  tomcat:
+    threads:
+      # Size of Tomcat's request worker pool. Lower it (e.g. TOMCAT_MAX_THREADS=20)
+      # to make the Thread.sleep saturation flaw show up with less traffic.
+      max: ${TOMCAT_MAX_THREADS:200}
+    # Connections waiting in the OS backlog once every worker thread is busy.
+    accept-count: ${TOMCAT_ACCEPT_COUNT:100}
+
+management:
+  server:
+    # Defaults to the app port. Set MANAGEMENT_PORT (e.g. 9081) to serve Actuator on its
+    # own Tomcat connector and thread pool: otherwise health/metrics/threaddump requests
+    # queue behind the saturated order threads and observability disappears exactly
+    # when you need it.
+    port: ${MANAGEMENT_PORT:${server.port}}
+  endpoints:
+    web:
+      exposure:
+        include: ${ACTUATOR_EXPOSURE:health,metrics,threaddump}
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
