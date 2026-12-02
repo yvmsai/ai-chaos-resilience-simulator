@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: simulator-backend
+  datasource:
+    # Defaults match the root docker-compose.yml PostgreSQL service.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/chaos_db}
+    username: ${SPRING_DATASOURCE_USERNAME:chaos}
+    password: ${SPRING_DATASOURCE_PASSWORD:chaos}
+  jpa:
+    hibernate:
+      # `update` is convenient while the schema is evolving; switch to `validate`
+      # (and a migration tool) before production.
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+simulator:
+  demo-victim:
+    base-url: ${DEMO_VICTIM_URL:http://localhost:8081}
+    # Leave empty to derive from base-url. Set when the victim runs Actuator on its own
+    # MANAGEMENT_PORT, e.g. http://localhost:9081/actuator.
+    actuator-url: ${DEMO_VICTIM_ACTUATOR_URL:}
+  openapi:
+    connect-timeout: ${OPENAPI_CONNECT_TIMEOUT:3s}
+    read-timeout: ${OPENAPI_READ_TIMEOUT:10s}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
