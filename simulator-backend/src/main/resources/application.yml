@@ -34,7 +34,8 @@ simulator:
     connect-timeout: ${OPENAPI_CONNECT_TIMEOUT:3s}
     read-timeout: ${OPENAPI_READ_TIMEOUT:10s}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    # Comma-separated origins or patterns allowed to call /api/**; restrict in production.
+    allowed-origins: ${ALLOWED_ORIGINS:*}
   load:
     # Per-request HTTP timeout; requests slower than this count as failures.
     request-timeout: ${LOAD_REQUEST_TIMEOUT:5s}

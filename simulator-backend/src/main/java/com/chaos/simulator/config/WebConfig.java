@@ -4,7 +4,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** Lets the Vite dev server / deployed frontend (CORS_ALLOWED_ORIGINS) call /api/**. */
+/**
+ * Lets the dashboard call /api/** from another origin. ALLOWED_ORIGINS is a comma-separated
+ * list (default "*"); patterns such as https://*.example.com are accepted. Set it to the real
+ * frontend origin in production.
+ */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
@@ -17,7 +21,8 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins(properties.cors().allowedOrigins().toArray(String[]::new))
+                // allowedOriginPatterns (unlike allowedOrigins) accepts "*" and wildcard subdomains.
+                .allowedOriginPatterns(properties.cors().allowedOrigins().toArray(String[]::new))
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS");
     }
 }

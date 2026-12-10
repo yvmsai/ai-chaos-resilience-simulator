@@ -2,7 +2,9 @@ package com.chaos.simulator.registry;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -115,5 +117,16 @@ class ServiceRegistryControllerTest {
 
         mvc.perform(get("/api/services/{id}/endpoints", saved.getId()))
                 .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void corsAllowsAnyOriginByDefault() throws Exception {
+        // Browser preflight from the Vite dev server (ALLOWED_ORIGINS defaults to "*").
+        mvc.perform(options("/api/chaos/run")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
     }
 }
