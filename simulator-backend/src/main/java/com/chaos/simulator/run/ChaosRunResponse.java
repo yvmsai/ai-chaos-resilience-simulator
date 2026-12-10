@@ -16,12 +16,13 @@ public record ChaosRunResponse(
         long failedRequests,
         long peakLatencyMs,
         double memoryDeltaMb,
+        String failureReason,
         Instant createdAt
 ) {
 
-    static ChaosRunResponse from(ChaosRun run) {
+    public static ChaosRunResponse from(ChaosRun run) {
         return new ChaosRunResponse(run.getId(), run.getTargetServiceId(), run.getStatus(), run.getFocusMode(),
                 run.getConcurrencyLevel(), run.getTotalRequests(), run.getFailedRequests(), run.getPeakLatencyMs(),
-                run.getMemoryDeltaMb(), run.getCreatedAt());
+                run.getMemoryDeltaMb(), run.getFailureReason(), run.getCreatedAt());
     }
 }

@@ -56,6 +56,10 @@ public class ChaosRun {
 
     private double memoryDeltaMb;
 
+    /** Why the run ended in FAILED (e.g. target unreachable); null otherwise. */
+    @Column(columnDefinition = "TEXT")
+    private String failureReason;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

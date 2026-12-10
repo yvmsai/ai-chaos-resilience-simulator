@@ -43,6 +43,14 @@ simulator:
     burst-timeout: ${LOAD_BURST_TIMEOUT:120s}
     max-concurrency: ${LOAD_MAX_CONCURRENCY:200}
     max-total-requests: ${LOAD_MAX_TOTAL_REQUESTS:1000}
+  runs:
+    # Chaos runs executing at once, and how many more may wait before POST returns 429.
+    workers: ${CHAOS_RUN_WORKERS:2}
+    queue-capacity: ${CHAOS_RUN_QUEUE:20}
+  sse:
+    # How long one SSE connection may stay open, and how long finished runs stay replayable.
+    emitter-timeout: ${SSE_TIMEOUT:15m}
+    retention: ${CHAOS_EVENT_RETENTION:10m}
 
 management:
   endpoints:

@@ -49,6 +49,10 @@ public class AttackerAgentService {
         this.aiConfigured = apiKey != null && !apiKey.isBlank() && !KEY_NOT_CONFIGURED.equals(apiKey);
     }
 
+    public boolean usesAi() {
+        return aiConfigured;
+    }
+
     public List<AttackPayload> generatePayloads(List<EndpointSpec> endpoints, FocusMode focusMode) {
         return generatePayloads(endpoints, focusMode, DEFAULT_PAYLOAD_COUNT);
     }

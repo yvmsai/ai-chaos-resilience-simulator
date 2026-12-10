@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.chaos.simulator.chaos.RunQueueFullException;
 import com.chaos.simulator.openapi.OpenApiParseException;
 import com.chaos.simulator.registry.TargetServiceNotFoundException;
 import com.chaos.simulator.run.ChaosRunNotFoundException;
@@ -38,6 +39,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail handleBadArgument(IllegalArgumentException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(RunQueueFullException.class)
+    ProblemDetail handleQueueFull(RunQueueFullException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
     }
 
     /** The target, not the simulator, is at fault: 502 Bad Gateway. */

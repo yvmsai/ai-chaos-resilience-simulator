@@ -61,6 +61,15 @@ public class ChaosLoadRunnerService {
      * {@code concurrencyLevel} requests in flight at once.
      */
     public LoadRunReport runBurst(String baseUrl, List<AttackPayload> payloads, int concurrencyLevel, int totalRequests) {
+        return runBurst(baseUrl, payloads, concurrencyLevel, totalRequests, Map.of());
+    }
+
+    /**
+     * Same as above, adding {@code extraHeaders} (e.g. Authorization) to every request.
+     * Header values are never logged or included in results.
+     */
+    public LoadRunReport runBurst(String baseUrl, List<AttackPayload> payloads, int concurrencyLevel, int totalRequests,
+                                  Map<String, String> extraHeaders) {
         if (payloads.isEmpty()) {
             throw new IllegalArgumentException("No payloads to fire");
         }
@@ -82,7 +91,7 @@ public class ChaosLoadRunnerService {
                 AttackPayload payload = payloads.get(i % payloads.size());
                 // supplyAsync schedules the blocking HTTP call on OUR pool (not the common
                 // ForkJoinPool) and returns immediately with a future for its result.
-                futures.add(CompletableFuture.supplyAsync(() -> fire(base, payload), pool));
+                futures.add(CompletableFuture.supplyAsync(() -> fire(base, payload, extraHeaders), pool));
             }
 
             // allOf() completes when every future has; orTimeout() (Java 9+) fails it if the
@@ -114,7 +123,7 @@ public class ChaosLoadRunnerService {
     }
 
     /** Runs on a pool thread. Never throws: every outcome becomes an AttackResult. */
-    AttackResult fire(String baseUrl, AttackPayload payload) {
+    AttackResult fire(String baseUrl, AttackPayload payload, Map<String, String> extraHeaders) {
         String endpoint = replaceUniqueIds(payload.endpoint());
         String body = payload.jsonBody() == null ? null : replaceUniqueIds(payload.jsonBody());
 
@@ -125,6 +134,7 @@ public class ChaosLoadRunnerService {
             if (body != null) {
                 builder.header("Content-Type", "application/json");
             }
+            extraHeaders.forEach(builder::header);
             HttpRequest.BodyPublisher publisher = body == null
                     ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofString(body);
