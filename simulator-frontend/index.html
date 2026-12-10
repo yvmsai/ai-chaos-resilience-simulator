@@ -8,6 +8,8 @@
   </head>
   <body class="bg-slate-950 text-slate-200 antialiased">
     <div id="root"></div>
+    <!-- Runtime settings; must load before the app bundle (see docker/40-runtime-config.sh). -->
+    <script src="/config.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

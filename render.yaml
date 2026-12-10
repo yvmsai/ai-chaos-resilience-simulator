@@ -1,0 +1,61 @@
+# Render Blueprint: New → Blueprint → select this repo.
+# Creates PostgreSQL plus the three services from their Dockerfiles. Render injects
+# PORT into each container; the apps and nginx listen on it.
+# You're prompted for the `sync: false` values on first deploy (service URLs follow
+# https://<service-name>.onrender.com).
+
+databases:
+  - name: chaos-db
+    databaseName: chaos_db
+    user: chaos
+    plan: free
+
+services:
+  - type: web
+    name: chaos-victim
+    runtime: docker
+    plan: free
+    dockerfilePath: ./target-victim-service/Dockerfile
+    dockerContext: ./target-victim-service
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: TOMCAT_MAX_THREADS
+        value: "20"
+
+  - type: web
+    name: chaos-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./simulator-backend/Dockerfile
+    dockerContext: ./simulator-backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: chaos-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: chaos-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: chaos-db, property: database }
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase: { name: chaos-db, property: user }
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase: { name: chaos-db, property: password }
+      - key: SPRING_AI_OPENAI_API_KEY   # optional; empty → heuristic agents
+        sync: false
+      - key: DEMO_VICTIM_URL            # e.g. https://chaos-victim.onrender.com
+        sync: false
+      - key: ALLOWED_ORIGINS            # e.g. https://chaos-frontend.onrender.com
+        sync: false
+      - key: JAVA_OPTS                  # fit the 512 MB free instance
+        value: "-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
+
+  - type: web
+    name: chaos-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./simulator-frontend/Dockerfile
+    dockerContext: ./simulator-frontend
+    healthCheckPath: /healthz
+    envVars:
+      - key: VITE_API_BASE_URL          # e.g. https://chaos-backend.onrender.com
+        sync: false

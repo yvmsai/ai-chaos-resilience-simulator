@@ -6,8 +6,22 @@ import type {
   TargetService,
 } from './types'
 
-/** Backend origin, inlined by Vite at build time. Override with VITE_API_BASE_URL. */
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/+$/, '')
+declare global {
+  interface Window {
+    /** Written by /config.js; in Docker, generated from VITE_API_BASE_URL at container start. */
+    __APP_CONFIG__?: { apiBaseUrl?: string }
+  }
+}
+
+/**
+ * Backend origin. Runtime config (/config.js) wins so one Docker image can target any
+ * backend; otherwise the value Vite inlined at build time, then the local default.
+ */
+export const API_BASE_URL = (
+  window.__APP_CONFIG__?.apiBaseUrl ||
+  import.meta.env.VITE_API_BASE_URL ||
+  'http://localhost:8080'
+).replace(/\/+$/, '')
 
 /** Error carrying the backend's RFC 7807 ProblemDetail fields. */
 export class ApiError extends Error {

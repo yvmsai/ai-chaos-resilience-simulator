@@ -3,7 +3,8 @@ spring:
     name: target-victim-service
 
 server:
-  port: ${SERVER_PORT:8081}
+  # SERVER_PORT wins; otherwise PORT, which Railway/Render inject into containers.
+  port: ${SERVER_PORT:${PORT:8081}}
   tomcat:
     threads:
       # Size of Tomcat's request worker pool. Lower it (e.g. TOMCAT_MAX_THREADS=20)

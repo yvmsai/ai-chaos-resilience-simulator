@@ -2,8 +2,9 @@ spring:
   application:
     name: simulator-backend
   datasource:
-    # Defaults match the root docker-compose.yml PostgreSQL service.
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/chaos_db}
+    # Set SPRING_DATASOURCE_URL, or the parts cloud Postgres add-ons expose (DB_HOST, DB_PORT,
+    # DB_NAME). Defaults match the root docker-compose.yml PostgreSQL service.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:chaos_db}}
     username: ${SPRING_DATASOURCE_USERNAME:chaos}
     password: ${SPRING_DATASOURCE_PASSWORD:chaos}
   jpa:
@@ -22,7 +23,8 @@ spring:
           model: ${AI_MODEL:gpt-4o-mini}
 
 server:
-  port: ${SERVER_PORT:8080}
+  # SERVER_PORT wins; otherwise PORT, which Railway/Render inject into containers.
+  port: ${SERVER_PORT:${PORT:8080}}
 
 simulator:
   demo-victim:

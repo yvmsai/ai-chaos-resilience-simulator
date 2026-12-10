@@ -1,3 +1,10 @@
+# Full stack: docker compose up --build
+#   Dashboard  http://localhost:3000
+#   Backend    http://localhost:8080   (API + SSE)
+#   Victim     http://localhost:8081   (Swagger UI at /swagger-ui.html)
+# Copy .env.example to .env to set an OpenAI key or change ports.
+# Database only (for running the Java apps from your IDE): docker compose up -d postgres
+
 services:
   postgres:
     image: postgres:16
@@ -15,6 +22,57 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  target-victim-service:
+    build: ./target-victim-service
+    # eclipse-temurin:17-jre-alpine is published for amd64 only; Apple Silicon runs it
+    # under Docker Desktop's emulation. Set JAVA_PLATFORM=linux/arm64 only if you switch
+    # the runtime image to a multi-arch one.
+    platform: ${JAVA_PLATFORM:-linux/amd64}
+    environment:
+      SERVER_PORT: 8081
+      # Actuator on its own connector/thread pool so telemetry survives the attack.
+      MANAGEMENT_PORT: 9081
+      # Small worker pool so the Thread.sleep(400) saturation flaw shows at 50 threads.
+      TOMCAT_MAX_THREADS: ${VICTIM_TOMCAT_MAX_THREADS:-20}
+    ports:
+      - "${VICTIM_PORT:-8081}:8081"
+
+  simulator-backend:
+    build: ./simulator-backend
+    platform: ${JAVA_PLATFORM:-linux/amd64}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      target-victim-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-chaos_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-chaos}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-chaos}
+      # Unset/empty → heuristic agents. (An empty key would make Spring AI fail at startup,
+      # hence the sentinel default.)
+      SPRING_AI_OPENAI_API_KEY: ${SPRING_AI_OPENAI_API_KEY:-not-configured}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      # Attack traffic goes backend → victim inside the compose network, by service name.
+      DEMO_VICTIM_URL: ${DEMO_VICTIM_URL:-http://target-victim-service:8081}
+      DEMO_VICTIM_ACTUATOR_URL: ${DEMO_VICTIM_ACTUATOR_URL:-http://target-victim-service:9081/actuator}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+  simulator-frontend:
+    build: ./simulator-frontend
+    depends_on:
+      simulator-backend:
+        condition: service_healthy
+    environment:
+      # Read by the browser, so it must be the backend's address as seen from your machine.
+      # Injected into /config.js at container start; no rebuild needed to change it.
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
 
 volumes:
   chaos-pgdata:

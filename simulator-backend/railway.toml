@@ -1,0 +1,10 @@
+# Railway config-as-code. In the service's Settings set Root Directory to /simulator-backend
+# and Config File Path to /simulator-backend/railway.toml. Railway injects PORT; the app listens on it.
+[build]
+builder = "DOCKERFILE"
+
+[deploy]
+healthcheckPath = "/actuator/health"
+healthcheckTimeout = 180
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
