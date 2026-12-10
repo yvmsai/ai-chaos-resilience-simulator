@@ -2,12 +2,12 @@ package com.chaos.simulator.domain;
 
 /** Which failure class a chaos run concentrates its traffic on. */
 public enum FocusMode {
-    /** High-cardinality payloads that grow caches and heap. */
-    MEMORY_LEAK,
+    /** Malformed and boundary-value inputs: missing fields, oversized strings, extreme numbers. */
+    EDGE_CASE_PAYLOADS,
+    /** High-cardinality unique IDs and large bodies that grow caches and heap. */
+    MEMORY_STRESS,
     /** Concurrent spikes that exhaust request worker threads. */
-    THREAD_SATURATION,
-    /** Malformed and boundary-value inputs. */
-    INPUT_FUZZING,
+    TRAFFIC_BURST,
     /** A blend of all of the above. */
     MIXED
 }

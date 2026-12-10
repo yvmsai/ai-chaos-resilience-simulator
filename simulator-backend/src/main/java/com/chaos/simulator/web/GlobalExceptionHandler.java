@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.chaos.simulator.openapi.OpenApiParseException;
 import com.chaos.simulator.registry.TargetServiceNotFoundException;
+import com.chaos.simulator.run.ChaosRunNotFoundException;
 
 /** Maps exceptions to RFC 7807 problem+json responses so the UI gets one error shape. */
 @RestControllerAdvice
@@ -28,9 +29,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(TargetServiceNotFoundException.class)
-    ProblemDetail handleNotFound(TargetServiceNotFoundException ex) {
+    @ExceptionHandler({TargetServiceNotFoundException.class, ChaosRunNotFoundException.class})
+    ProblemDetail handleNotFound(RuntimeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    /** Bad run parameters (e.g. concurrency above the configured cap, no endpoints). */
+    @ExceptionHandler(IllegalArgumentException.class)
+    ProblemDetail handleBadArgument(IllegalArgumentException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     /** The target, not the simulator, is at fault: 502 Bad Gateway. */

@@ -12,6 +12,14 @@ spring:
       # (and a migration tool) before production.
       ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
+  ai:
+    openai:
+      # Defaults to a sentinel instead of failing startup when the variable is missing;
+      # AttackerAgentService then uses its heuristic generator instead of calling OpenAI.
+      api-key: ${SPRING_AI_OPENAI_API_KEY:not-configured}
+      chat:
+        options:
+          model: ${AI_MODEL:gpt-4o-mini}
 
 server:
   port: ${SERVER_PORT:8080}
@@ -27,6 +35,14 @@ simulator:
     read-timeout: ${OPENAPI_READ_TIMEOUT:10s}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  load:
+    # Per-request HTTP timeout; requests slower than this count as failures.
+    request-timeout: ${LOAD_REQUEST_TIMEOUT:5s}
+    connect-timeout: ${LOAD_CONNECT_TIMEOUT:2s}
+    # Hard cap on one whole burst, enforced with CompletableFuture.orTimeout.
+    burst-timeout: ${LOAD_BURST_TIMEOUT:120s}
+    max-concurrency: ${LOAD_MAX_CONCURRENCY:200}
+    max-total-requests: ${LOAD_MAX_TOTAL_REQUESTS:1000}
 
 management:
   endpoints:
