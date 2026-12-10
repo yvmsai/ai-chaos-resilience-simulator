@@ -209,25 +209,61 @@ Stop with `docker compose down`, or `docker compose down -v` to also wipe the da
 
 ## Deploy to the cloud
 
-Both platforms build each service from its Dockerfile. Each service listens on the platform's
-`$PORT`, and the frontend picks up the backend URL at container start, so no rebuild is
-needed when a URL changes.
+The Java services build from their Dockerfiles and listen on the platform's `$PORT`.
+The Docker frontend picks up the backend URL at container start (Railway). On Render the
+frontend is a static site that reads it at build time.
 
-### Render (Blueprint, one click)
-[`render.yaml`](render.yaml) defines PostgreSQL plus all three services.
+### Render + Neon (free tier, recommended)
+PostgreSQL runs on **[Neon](https://neon.tech)** (its free database doesn't expire). The
+three services run on **Render**, defined in [`render.yaml`](render.yaml):
 
-1. Push the repo to GitHub. In Render, choose **New → Blueprint** and select the repository.
+| Piece | Hosted as | Free-tier behaviour |
+|---|---|---|
+| PostgreSQL | Neon free project | Scales to zero when idle, wakes on the next query |
+| `chaos-backend` | Render web service (Docker) | Sleeps after 15 min idle |
+| `chaos-victim` | Render web service (Docker) | Sleeps after 15 min idle |
+| `chaos-frontend` | Render **Static Site** | Never sleeps, uses no instance hours |
+
+**1. Create the database on Neon**
+1. Create a project in the Neon console. The default database `neondb` and role `neondb_owner` are fine.
+2. Under **Connect**, turn **Connection pooling off** to get the *direct* host (without `-pooler`).
+   Neon shows a string like `postgresql://neondb_owner:<password>@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require`.
+3. JDBC needs that split into three values. Keep `sslmode=require`; you can drop any other query parameters:
+   ```
+   SPRING_DATASOURCE_URL=jdbc:postgresql://ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+   SPRING_DATASOURCE_USERNAME=neondb_owner
+   SPRING_DATASOURCE_PASSWORD=<password>
+   ```
+   Hibernate creates the tables on the backend's first start.
+
+**2. Deploy on Render**
+1. In Render, choose **New → Blueprint** and select this repository.
 2. Fill in the values Render prompts for. Service URLs follow `https://<name>.onrender.com`:
-   - `DEMO_VICTIM_URL` = `https://chaos-victim.onrender.com`
-   - `ALLOWED_ORIGINS` = `https://chaos-frontend.onrender.com`
-   - `VITE_API_BASE_URL` = `https://chaos-backend.onrender.com`
-   - `SPRING_AI_OPENAI_API_KEY` = your key (optional)
-3. **Apply**. The database connection is wired up automatically (`DB_HOST`, `DB_PORT`, `DB_NAME`, user, password).
-4. Open `https://chaos-frontend.onrender.com`.
 
-If Render assigned a different hostname (for example because the name was taken), update the
-three URL variables to match. Free instances sleep when idle, so the first request after a
-nap takes about a minute while the JVMs start. Free databases are time-limited.
+   | Service | Variable | Value |
+   |---|---|---|
+   | chaos-backend | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | from Neon (above) |
+   | chaos-backend | `DEMO_VICTIM_URL` | `https://chaos-victim.onrender.com` |
+   | chaos-backend | `ALLOWED_ORIGINS` | `https://chaos-frontend.onrender.com` |
+   | chaos-backend | `SPRING_AI_OPENAI_API_KEY` | your key, or leave empty for heuristic agents |
+   | chaos-frontend | `VITE_API_BASE_URL` | `https://chaos-backend.onrender.com` |
+3. **Apply**, wait for the three deploys, then open `https://chaos-frontend.onrender.com`.
+
+If Render gives a service a different hostname (for example because the name was taken),
+update the URL variables to match. The frontend inlines `VITE_API_BASE_URL` at build time,
+so **redeploy the static site** after changing it.
+
+**Already set in the Blueprint for the free tier**
+- **Neon-friendly connection pool:** at most 5 connections, and idle ones close after 60 s
+  (`SPRING_DATASOURCE_HIKARI_*`), so Neon can scale to zero. Hikari validates connections
+  before use, so the backend reconnects cleanly after Neon wakes.
+- **Cold-start tolerance:** `OPENAPI_READ_TIMEOUT=120s`. A sleeping victim takes about a
+  minute to wake; without this, a run would fail at `STEP_PARSING_OPENAPI`.
+- **512 MB instances:** `JAVA_OPTS` caps the heap at 70% of the container's memory.
+
+**Before a demo:** open the backend and victim URLs (`/actuator/health`) once to wake them.
+Render's 750 free instance-hours a month are shared by all your services. Sleeping services
+don't use them, so a portfolio demo fits easily.
 
 ### Railway
 Each service directory contains a [`railway.toml`](simulator-backend/railway.toml) (Dockerfile build + healthcheck).
@@ -303,7 +339,7 @@ Errors use RFC 7807 `application/problem+json` (400 validation, 404, 429 queue f
 │       ├── chaos/      orchestrator + API        └── registry/, run/, domain/, repository/
 ├── simulator-frontend/      React + TypeScript + Tailwind dashboard (nginx in Docker)
 ├── docker-compose.yml       Postgres + all three services
-├── render.yaml              Render Blueprint
+├── render.yaml              Render Blueprint (database on Neon)
 └── .env.example             Documented configuration
 ```
 
